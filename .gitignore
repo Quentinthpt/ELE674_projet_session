@@ -5,7 +5,6 @@ dl/
 *.o
 *.ko
 *.elf
-maze
 test_vga
 
 # Quartus fichiers temporaires et gros artefacts
