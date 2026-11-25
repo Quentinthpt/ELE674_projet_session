@@ -1,0 +1,31 @@
+# Buildroot & toolchains
+build/
+output/
+dl/
+*.o
+*.ko
+*.elf
+maze
+test_vga
+
+# Quartus fichiers temporaires et gros artefacts
+db/
+incremental_db/
+greybox_tmp/
+hc_output/
+simulation/
+soc_system/
+*.rpt
+*.summary
+*.smsg
+*.pin
+*.done
+*.jdi
+*.sld
+*.sof
+*.sopcinfo
+*.bak
+
+# Systeme
+.DS_Store
+Thumbs.db

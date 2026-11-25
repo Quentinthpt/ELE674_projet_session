@@ -1,0 +1,38 @@
+/dts-v1/;
+#include "socfpga_cyclone5_de0_nano_soc.dts"
+
+/ {
+	model = "Terasic DE1-SoC VGA";
+
+	chosen {
+		bootargs = "console=ttyS0,115200 earlycon root=/dev/mmcblk0p3 rw rootwait";
+		stdout-path = "serial0:115200n8";
+	};
+
+	/* Framebuffer 1024x768x4 = 3 MiB a 0x3F000000, soustrait a Linux
+	 * (remplace mem=1008M, et reste valable meme si U-Boot change bootargs). */
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		vga_fb: framebuffer@3f000000 {
+			reg = <0x3f000000 0x00300000>;
+			no-map;
+		};
+	};
+
+	soc {
+		bridge@ff200000 {
+			compatible = "altr,bridge-15.1", "simple-bus";
+			reg = <0xff200000 0x00200000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0x00000000 0xff200000 0x00200000>;
+			bridge-enable = <1>;
+
+			/* noeud vip@100 (altvipfb2) supprime : ce pilote est ecrit pour le
+			 * Frame Buffer II et ecrit des valeurs invalides dans le Frame Reader. */
+		};
+	};
+};
