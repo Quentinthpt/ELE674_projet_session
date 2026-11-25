@@ -900,13 +900,13 @@ static void sim_dump_vga(void)
 /* Retourne 'c' (recalibrer), 'q' (quitter) ou 0. Attend au plus ~10 ms (cadence de la boucle). */
 static int lire_commande(int *stdin_actif)
 {
-    /* KEY0 : recalibrer le zero */
-    uint32_t edge = REG32(KEY_EDGE_OFFSET) & 0xFu;
-    if (edge) {
-        effacer_edge(edge);
-        if (edge & 0x1u)
-            return 'c';
-    }
+    /* KEY0 : actif-bas sur DE1-SoC (1 = relache, 0 = appuye) -> front descendant */
+    static uint32_t key_prec = 0xFu;
+    uint32_t key_cur = REG32(KEY_DATA_OFFSET) & 0xFu;
+    uint32_t front_desc = key_prec & ~key_cur;
+    key_prec = key_cur;
+    if (front_desc & 0x1u)
+        return 'c';
 
     if (*stdin_actif) {
         struct pollfd pfd = { .fd = STDIN_FILENO, .events = POLLIN };
