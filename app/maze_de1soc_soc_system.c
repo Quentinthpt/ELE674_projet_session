@@ -119,6 +119,9 @@
 static volatile uint8_t  *lw_bridge = NULL;
 static volatile uint32_t *pixel_buf = NULL;
 
+static uint32_t key_etat = 0x3u;   /* dernier etat lu de button_pio */
+static int      nb_appuis = 0;     /* nombre d'appuis detectes sur KEY0 */
+
 #define REG32(off)      (*(volatile uint32_t *)(lw_bridge + (off)))
 #define VFR_REG(off)    (*(volatile uint32_t *)(lw_bridge + VIP_VFR_OFFSET + (off)))
 
@@ -850,6 +853,7 @@ static void afficher_console(int coups, int secondes, long maintenant)
         printf("Accelerometre : X=%+.2f g  Y=%+.2f g\n", filt_x, filt_y);
     printf("Vies : %d/%d   Cases : %d   Temps : %d s   Vitesse : %+.1f / %+.1f\n\n",
            vies, vies_init, coups, secondes, bille.vx, bille.vy);
+    printf("KEY=0x%X   appuis KEY0 : %d\n", key_etat, nb_appuis);       
 
     int bx = (int)bille.x, by = (int)bille.y;
     for (int y = 0; y < H; y++) {
@@ -905,7 +909,9 @@ static int lire_commande(int *stdin_actif)
     uint32_t key_cur = REG32(KEY_DATA_OFFSET) & 0x3u;
     uint32_t front_desc = key_prec & ~key_cur;
     key_prec = key_cur;
-    fprintf(stderr, "KEY=0x%X\n", key_cur);
+    key_etat = key_cur;
+    if (front_desc & 0x1u)
+        nb_appuis++;
     if (front_desc & 0x1u)
         return 'c';
 
