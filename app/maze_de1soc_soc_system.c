@@ -967,7 +967,7 @@ int main(int argc, char *argv[])
         case 'i': i2c_dev = optarg; break;
         case 's': opt_swap = 1; break;
         case 'X': opt_inv_x = 1; break;
-        case 'Y': opt_inv_y = 0; break;
+        case 'Y': opt_inv_y = 1; break;
         case 't': {
             int mg = atoi(optarg);
             if (mg < 50 || mg > 900) {
