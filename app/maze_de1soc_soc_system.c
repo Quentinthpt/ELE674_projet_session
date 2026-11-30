@@ -83,10 +83,10 @@
 #define BRG_MOD_RST_OFF  0x1Cu
 
 #define LW_BRIDGE_BASE   0xFF200000u
-#define LW_BRIDGE_SPAN   0x00001000u
+#define LW_BRIDGE_SPAN   0x00020000u
 #define LEDR_OFFSET      0x40u         /* led_pio.s1 */
-#define KEY_DATA_OFFSET  0xC0u         /* button_pio.s1 */
-#define KEY_EDGE_OFFSET  0xCCu         /* edgecapture de button_pio */
+#define KEY_DATA_OFFSET  0x100C0u      /* button_pio.s1 */
+#define KEY_EDGE_OFFSET  0x100CCu      /* edgecapture de button_pio */
 #define VIP_VFR_OFFSET   0x100u        /* alt_vip_vfr_vga : 0xFF200100 */
 
 #define PIXEL_BASE       0x3F000000u   /* zone haute reservee par mem=1008M */
@@ -377,7 +377,7 @@ static void accel_maj(void)
             return;
 
         gx = ((float)x - off_x) / LSB_PAR_G;
-        gy = ((float)y - off_y) / LSB_PAR_G;
+        gy = -((float)y - off_y) / LSB_PAR_G;
 
         if (opt_swap) { float t = gx; gx = gy; gy = t; }
         if (opt_inv_x) gx = -gx;
@@ -901,8 +901,8 @@ static void sim_dump_vga(void)
 static int lire_commande(int *stdin_actif)
 {
     /* KEY0 : actif-bas sur DE1-SoC (1 = relache, 0 = appuye) -> front descendant */
-    static uint32_t key_prec = 0xFu;
-    uint32_t key_cur = REG32(KEY_DATA_OFFSET) & 0xFu;
+    static uint32_t key_prec = 0x3u;
+    uint32_t key_cur = REG32(KEY_DATA_OFFSET) & 0x3u;
     uint32_t front_desc = key_prec & ~key_cur;
     key_prec = key_cur;
     if (front_desc & 0x1u)
@@ -1036,7 +1036,7 @@ int main(int argc, char *argv[])
     int dern_leds = -1, dern_coups = -1, dern_sec = -1;
     long debut = ms_monotone(), t_prec = debut, dern_console = 0;
 
-    effacer_edge(0xFu);
+    effacer_edge(0x3u);
     terminal_brut();
     dessiner_scene();
 
