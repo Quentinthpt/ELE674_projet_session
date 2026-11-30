@@ -377,7 +377,7 @@ static void accel_maj(void)
             return;
 
         gx = ((float)x - off_x) / LSB_PAR_G;
-        gy = -((float)y - off_y) / LSB_PAR_G;
+        gy = ((float)y - off_y) / LSB_PAR_G;
 
         if (opt_swap) { float t = gx; gx = gy; gy = t; }
         if (opt_inv_x) gx = -gx;
@@ -905,6 +905,7 @@ static int lire_commande(int *stdin_actif)
     uint32_t key_cur = REG32(KEY_DATA_OFFSET) & 0x3u;
     uint32_t front_desc = key_prec & ~key_cur;
     key_prec = key_cur;
+    fprintf(stderr, "KEY=0x%X\n", key_cur);
     if (front_desc & 0x1u)
         return 'c';
 
