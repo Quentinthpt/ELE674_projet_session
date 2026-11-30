@@ -378,6 +378,7 @@ static void accel_maj(void)
 
         gx = ((float)x - off_x) / LSB_PAR_G;
         gy = ((float)y - off_y) / LSB_PAR_G;
+        gy = -gy;
 
         if (opt_swap) { float t = gx; gx = gy; gy = t; }
         if (opt_inv_x) gx = -gx;
