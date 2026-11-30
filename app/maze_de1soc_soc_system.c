@@ -246,7 +246,7 @@ static int   accel_ok = 0;
 static int   i2c_fd = -1;
 #endif
 static const char *i2c_dev = "/dev/i2c-0";
-static int   opt_swap = 0, opt_inv_x = 0, opt_inv_y = 0;
+static int   opt_swap = 0, opt_inv_x = 0, opt_inv_y = 1;
 static float seuil_g = 0.20f;                /* zone morte (g) */
 static float off_x = 0.0f, off_y = 0.0f;     /* zero (carte a plat), en LSB */
 static float filt_x = 0.0f, filt_y = 0.0f;   /* inclinaison filtree, en g (repere du jeu) */
@@ -967,7 +967,7 @@ int main(int argc, char *argv[])
         case 'i': i2c_dev = optarg; break;
         case 's': opt_swap = 1; break;
         case 'X': opt_inv_x = 1; break;
-        case 'Y': opt_inv_y = 1; break;
+        case 'Y': opt_inv_y = 0; break;
         case 't': {
             int mg = atoi(optarg);
             if (mg < 50 || mg > 900) {
