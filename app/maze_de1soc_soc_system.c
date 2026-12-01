@@ -88,6 +88,11 @@
 #define KEY_DATA_OFFSET  0x100C0u      /* button_pio.s1 */
 #define KEY_EDGE_OFFSET  0x100CCu      /* edgecapture de button_pio */
 #define VIP_VFR_OFFSET   0x100u        /* alt_vip_vfr_vga : 0xFF200100 */
+#define HEX3_0_OFFSET    0x10020u      /* HEX3_HEX0.s1 */
+#define HEX5_4_OFFSET    0x10030u      /* HEX5_HEX4.s1 */
+#define HEX_SHIFT        7             /* 7 bits apr chiffre (PIO 28 et 14 bits) */
+#define HEX_ACTIF_BAS    1             /* 0 = Segment allume */
+
 
 #define PIXEL_BASE       0x3F000000u   /* zone haute reservee par mem=1008M */
 #define FB_W             1024
@@ -121,6 +126,8 @@ static volatile uint32_t *pixel_buf = NULL;
 
 static uint32_t key_etat = 0x3u;   /* dernier etat lu de button_pio */
 static int      nb_appuis = 0;     /* nombre d'appuis detectes sur KEY0 */
+static const uint8_t seg7[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66,
+                                  0x6D, 0x7D, 0x07, 0x7F, 0x6F };   /* a = bit 0 ... g = bit 6 */
 
 #define REG32(off)      (*(volatile uint32_t *)(lw_bridge + (off)))
 #define VFR_REG(off)    (*(volatile uint32_t *)(lw_bridge + VIP_VFR_OFFSET + (off)))
@@ -226,11 +233,26 @@ static void maj_leds(unsigned int masque)
     REG32(LEDR_OFFSET) = masque & 0x3FFu;
 }
 
+static uint32_t hex_code(int chiffre)
+{
+    uint32_t c = seg7[chiffre % 10];
+    return HEX_ACTIF_BAS ? (~c & 0x7Fu) : c;
+}
+
 static void maj_afficheurs(int coups, int secondes)
 {
-    /* Pas d'afficheurs HEX dans soc_system */
-    (void)coups;
-    (void)secondes;
+    coups %= 10000;
+    secondes %= 100;
+
+    uint32_t h30 = 0;
+    for (int i = 0, v = coups; i < 4; i++, v /= 10)
+        h30 |= hex_code(v % 10) << (i * HEX_SHIFT);
+
+    uint32_t h54 = hex_code(secondes % 10)
+                 | (hex_code(secondes / 10) << HEX_SHIFT);
+
+    REG32(HEX3_0_OFFSET) = h30;     /* HEX3..HEX0 : cases parcourues */
+    REG32(HEX5_4_OFFSET) = h54;     /* HEX5..HEX4 : secondes */
 }
 
 /* ===================== Accelerometre ADXL345 (I2C) ===================== */
