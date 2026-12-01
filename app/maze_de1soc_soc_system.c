@@ -84,7 +84,7 @@
 
 #define LW_BRIDGE_BASE   0xFF200000u
 #define LW_BRIDGE_SPAN   0x00020000u
-#define LEDR_OFFSET      0x40u         /* led_pio.s1 */
+#define LEDR_OFFSET      0x10040u      /* led_pio.s1 */
 #define KEY_DATA_OFFSET  0x100C0u      /* button_pio.s1 */
 #define KEY_EDGE_OFFSET  0x100CCu      /* edgecapture de button_pio */
 #define VIP_VFR_OFFSET   0x100u        /* alt_vip_vfr_vga : 0xFF200100 */
