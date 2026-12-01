@@ -217,6 +217,10 @@ wire        [31:0] vid_data;                // 4 plans x 8 bits ; seuls [23:0] v
 wire               pll_locked;
 wire               cvo_underflow;
 
+// --- ajouts des wire des 7segments ---
+wire [27:0] hex3_hex0_pio;
+wire [13:0] hex5_hex4_pio;
+
 //=======================================================
 //  Structural coding
 //=======================================================      
@@ -255,12 +259,16 @@ always @(posedge vid_clk) begin
         if (vid_v_sync != vs_q)   vs_seen <= 1'b1;
     end
 end
-assign HEX0 = ~{2'b00, vs_seen, hs_seen, dv_seen, uf_seen, pll_locked};
-assign HEX1 = 7'h7F;
-assign HEX2 = 7'h7F;
-assign HEX3 = 7'h7F;
-assign HEX4 = 7'h7F;
-assign HEX5 = 7'h7F;
+
+
+wire [6:0] hex0_debug = ~{2'b00, vs_seen, hs_seen, dv_seen, uf_seen, pll_locked};
+
+assign HEX0 = SW[7] ? hex0_debug : hex3_hex0_pio[6:0];     // SW[7]=1 : debug VGA
+assign HEX1 = hex3_hex0_pio[13:7];
+assign HEX2 = hex3_hex0_pio[20:14];
+assign HEX3 = hex3_hex0_pio[27:21];
+assign HEX4 = hex5_hex4_pio[6:0];
+assign HEX5 = hex5_hex4_pio[13:7];
   
 // Debounce logic to clean out glitches within 1ms
 debounce debounce_inst (
@@ -371,7 +379,8 @@ soc_system u0 (
         .dipsw_pio_external_connection_export  ( SW ),  //  dipsw_pio_external_connection.export
         .button_pio_external_connection_export ( fpga_debounced_buttons ), // button_pio_external_connection.export
         .hps_0_h2f_reset_reset_n               ( hps_fpga_reset_n ),                //                hps_0_h2f_reset.reset_n
-		  
+		  .hex3_hex0_export_export ( hex3_hex0_pio ),		// hex3_hex0_external_connection_export
+		  .hex5_hex4_export_export ( hex5_hex4_pio ),		// hex5_hex4_external_connection_export
 		  
 		  //itc
 		  .alt_vip_itc_0_clocked_video_vid_clk         (vid_clk),         					 	 // alt_vip_itc_0_clocked_video.vid_clk
