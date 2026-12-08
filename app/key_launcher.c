@@ -1,3 +1,7 @@
+/*
+key_launcher.c - le programme permettant de lancer et redemarrer le jeu en utilisant le bouton KEY1 de DE1-SoC
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
