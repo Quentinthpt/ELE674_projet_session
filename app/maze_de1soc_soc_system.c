@@ -58,8 +58,8 @@
 #include <linux/i2c.h>
 #include <linux/i2c-dev.h>
 
-#define W 31   /* largeur  (doit etre impaire) */
-#define H 15   /* hauteur  (doit etre impaire) */
+#define W 31   /* largeur de la grille (doit etre impaire) */
+#define H 15   /* hauteur de la grille (doit etre impaire) */
 
 #define MUR  '#'
 #define VIDE ' '
@@ -71,8 +71,8 @@
 
 #define RAYON_BILLE   0.30f   /* en cases */
 #define RAYON_TROU    0.38f   /* la bille tombe si son centre est a moins de ce rayon */
-#define ACCEL_CASES   20.0f   /* acceleration (cases/s^2) pour 1 g au-dessus de la zone morte */
-#define VITESSE_MAX    8.0f   /* cases/s */
+#define ACCEL_CASES   20.0f   /* acceleration (cases par seconde^2) pour 1 g au-dessus de la zone morte */
+#define VITESSE_MAX    8.0f   /* vitesse en cases par seconde */
 #define FROTTEMENT     0.0f   /* 1/s : 0 = la bille ne ralentit jamais toute seule */
 #define REBOND         0.0f   /* 0 = la bille s'arrete net contre un mur */
 #define PAS_MAX_S      0.01f  /* pas de simulation maximal (s) */
@@ -479,6 +479,7 @@ static char maze[H][W + 1];
 static char trou[H][W];          /* 1 = trou */
 static int  nb_trous = 10;
 
+/* est_mur : Retourne 1 si la case (cx, cy) est hors limites ou contient un mur ('#'), 0 sinon. */
 static int est_mur(int cx, int cy)
 {
     return cx < 0 || cy < 0 || cx >= W || cy >= H || maze[cy][cx] == MUR;
@@ -572,60 +573,94 @@ static void placer_trous(void)
         poses++;
     }
 }
-
+/*
+ * generer : Construit le labyrinthe par exploration en profondeur iterative (DFS)
+ * a l'aide d'une pile, supprime ensuite ~20 % de murs interieurs pour creer des boucles
+ * alternatives, puis appelle placer_trous() pour disposer les pieges.
+ */
 static void generer(void)
 {
+    /* Vecteurs de deplacement pour les 4 directions : 0=Haut, 1=Droite, 2=Bas, 3=Gauche */
     static const int dx[4] = { 0, 1, 0, -1 };
     static const int dy[4] = { -1, 0, 1, 0 };
+  
+    /* Pile memorisant les coordonnees (x, y) des cases visitees pour le retour en arriere */
     static int pile[W * H][2];
+  
+    /* Indice du sommet de la pile (0 = pile vide) */
     int sommet = 0;
 
+    /* Parcourt toutes les lignes de la grille */
     for (int y = 0; y < H; y++) {
+        /* Remplit toute la ligne 'y' avec des murs ('#') */
         memset(maze[y], MUR, W);
+        /* Place le caractere de fin de chaine '\0' pour pouvoir afficher la ligne avec printf */
         maze[y][W] = '\0';
     }
 
+    /* Definit la case de depart en haut a gauche (1, 1) */
     int x = 1, y = 1;
+    /* Creuse un couloir (' ') sur la case de depart */
     maze[y][x] = VIDE;
+    /* Empile la coordonnee X du depart */
     pile[sommet][0] = x;
+    /* Empile la coordonnee Y du depart */
     pile[sommet][1] = y;
+    /* Incremente la taille de la pile */
     sommet++;
 
+    /* Tant qu'il reste des cases a explorer dans la pile */
     while (sommet > 0) {
+        /* Recupere la coordonnee X de la case actuelle (en haut de la pile, sans depiler) */
         x = pile[sommet - 1][0];
+        /* Recupere la coordonnee Y de la case actuelle */
         y = pile[sommet - 1][1];
 
+        /* Tableau contenant les 4 indices de directions possibles */
         int dirs[4] = { 0, 1, 2, 3 };
+        /* Melange aleatoirement l'ordre des 4 directions */
         for (int i = 3; i > 0; i--) {
             int j = rand() % (i + 1);
             int tmp = dirs[i]; dirs[i] = dirs[j]; dirs[j] = tmp;
         }
 
         int avance = 0;
+        /* Teste les 4 directions melangees tant qu'on n'a pas trouve de chemin valide */
         for (int i = 0; i < 4 && !avance; i++) {
             int nx = x + dx[dirs[i]] * 2;
             int ny = y + dy[dirs[i]] * 2;
 
+            /* Verifie que la case cible est bien a l'interieur des bordures et encore non visitee (MUR) */
             if (nx > 0 && nx < W - 1 && ny > 0 && ny < H - 1 && maze[ny][nx] == MUR) {
+                /* Casse le mur intermediaire situe entre la case actuelle et la case cible */
                 maze[y + dy[dirs[i]]][x + dx[dirs[i]]] = VIDE;
+                /* Creuse la case cible pour en faire un couloir */
                 maze[ny][nx] = VIDE;
                 pile[sommet][0] = nx;
                 pile[sommet][1] = ny;
+                /* Incremente le sommet de la pile */
                 sommet++;
+                /* Marque que l'avancement a reussi pour sortir de la boucle des directions */
                 avance = 1;
             }
         }
+        /* Si aucune des 4 directions n'etait libre (cul-de-sac), on recule en depilant la case */
         if (!avance)
             sommet--;
     }
 
     /* Quelques murs en moins : des boucles, donc des chemins pour contourner les trous */
+    /* Parcourt toutes les lignes et les colonnes interieures du labyrinthe */
     for (y = 1; y < H - 1; y++)
         for (x = 1; x < W - 1; x++)
+            /* Si la case est un mur separant deux couloirs (une coordonnee paire, l'autre impaire)
+               et avec une probabilite de 20 % (rand() % 100 < 20) */
             if (maze[y][x] == MUR && ((x % 2 == 0 && y % 2 == 1) || (x % 2 == 1 && y % 2 == 0)) &&
                 rand() % 100 < 20)
+                /* Supprime ce mur pour creer des boucles et offrir plusieurs chemins autour des trous */
                 maze[y][x] = VIDE;
 
+    /* Appelle la fonction de placement aleatoire des trous dans les couloirs */
     placer_trous();
 }
 
@@ -640,6 +675,7 @@ static Bille bille;
 
 typedef enum { PAS_OK, PAS_TROU, PAS_SORTIE } ResultatPas;
 
+/* Place la bille au point de depart */
 static void bille_depart(void)
 {
     bille.x = 1.5f;
@@ -656,6 +692,7 @@ static float apres_zone_morte(float g)
     return (g > 0 ? 1.0f : -1.0f) * (a - seuil_g);
 }
 
+/* L'imposition du limite de vitesse */
 static float limiter(float v, float m)
 {
     return v > m ? m : (v < -m ? -m : v);
@@ -732,6 +769,7 @@ static ResultatPas physique(float dt, float gx, float gy)
 static int ind_dernier_bx = -1000, ind_dernier_by = -1000;
 static uint32_t ind_derniere_coul = 0;
 
+/* La mise a jour de l'indicateur d'inclinaison */
 static void maj_indicateur(int force)
 {
     const int lim = IND_DEMI - 3;
@@ -766,7 +804,7 @@ static void maj_indicateur(int force)
     rect_plein(bx - 2, by - 2, bx + 2, by + 2, coul);                       /* bulle */
 }
 
-/* --- Cases du labyrinthe --- */
+/* --- Creation du dessin des cases du labyrinthe --- */
 
 static void dessiner_trou(int cx, int cy)
 {
